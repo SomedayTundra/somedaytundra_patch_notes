@@ -97,25 +97,25 @@
         padding-bottom: 0.2rem;
     }
 
-    h2[data-category='new'] {
+    [data-category='new'] {
         --category-color: #15803d /* green */
     }
 
-    h2[data-category='improved'] {
+    [data-category='improved'] {
         --category-color: #bfaf5f /* mustard */
     }
 
-    h2[data-category='fixed'] {
+    [data-category='fixed'] {
         --category-color: #cd2121 /* red */
     }
 
-    h2[data-category='misc'] {
+    [data-category='misc'] {
         --category-color: #5b21b6 /* dark purple */
     }
 
     /* on Aurora the dark purple nearly vanishes; this violet (~9:1 against the page)
        stands out nearly as well as the green "NHL Stats" label (~12:1) */
-    [data-theme="aurora"] & h2[data-category='misc'] {
+    [data-theme="aurora"] & [data-category='misc'] {
         --category-color: #BCA4FF
     }
 
@@ -124,7 +124,8 @@
         border-bottom-color: var(--category-color);
     }
 
-    h2[data-category] + ul li::marker { color: var(--category-color); }
+    /* each list under a category heading is tagged with it (by PatchNotes.tsx), nested lists included */
+    ul[data-category] li::marker { color: var(--category-color); }
 
     h2:first-child {
         margin-top: 0;

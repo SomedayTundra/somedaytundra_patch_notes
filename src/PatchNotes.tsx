@@ -100,13 +100,29 @@ function pillRules(labels: ReadonlySet<string>, ticketProjects: readonly string[
             }
             return <code className={className}>{children}</code>
         },
-        h2({children}) {
-            const text = (typeof children === 'string') ? children.toLocaleLowerCase() : ''
-            return <h2 data-category={CATEGORIES.has(text) ? text : undefined}>{children}</h2>
-        },
     }
 
-    return {rehypePlugins: [rehypeTicketPills], components}
+    return {rehypePlugins: [rehypeTicketPills, rehypeCategories], components}
+}
+
+const textOf = (node: ElementContent): string =>
+    node.type === 'text' ? node.value : node.type === 'element' ? node.children.map(textOf).join('') : ''
+
+// Rehype plugin: tags a category heading (## New, ## Improved, ...) and every list after it, up to the next heading,
+// with data-category, so the CSS can color the heading and its bullets. The lists sit under rows of pills rather than
+// right after the heading, so the CSS can't find them from the heading alone.
+function rehypeCategories() {
+    return (tree: Root) => {
+        let category: string | undefined
+        for (const node of tree.children) {
+            if (node.type !== 'element') continue
+            if (/^h[1-6]$/.test(node.tagName)) {
+                const text = textOf(node).trim().toLocaleLowerCase()
+                category = node.tagName === 'h2' && CATEGORIES.has(text) ? text : undefined
+            }
+            if (category && (node.tagName === 'h2' || node.tagName === 'ul')) node.properties.dataCategory = category
+        }
+    }
 }
 
 export interface PatchNotesProps {

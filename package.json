@@ -29,7 +29,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",
-    "test": "node --test",
+    "test": "npm run build && node --test",
     "prepare": "npm run build"
   },
   "dependencies": {
@@ -42,6 +42,7 @@
     "@types/hast": "^3.0.4",
     "@types/react": "^19.3.0",
     "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "~6.0"
   }
 }
