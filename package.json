@@ -1,0 +1,47 @@
+{
+  "name": "@somedaytundra/patch-notes",
+  "version": "0.1.0",
+  "description": "The SomedayTundra patch notes: the page that shows them, and the tools that draft them from commits and label them.",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "css",
+    "bin",
+    "lib"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./patch-notes.css": {
+      "style": "./css/patch-notes.css",
+      "default": "./css/patch-notes.css"
+    }
+  },
+  "bin": {
+    "st-patch-notes": "bin/st-patch-notes.mjs"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -p tsconfig.json --watch",
+    "test": "node --test",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "react-markdown": "^10.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/hast": "^3.0.4",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1",
+    "typescript": "~6.0"
+  }
+}

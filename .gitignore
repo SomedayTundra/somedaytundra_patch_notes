@@ -1,0 +1,18 @@
+node_modules
+dist
+*.local
+
+# Environment files: never commit real values (an .env.example with placeholders is allowed)
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# Claude Code per-user settings (can hold approved commands verbatim)
+/.claude/settings.local.json

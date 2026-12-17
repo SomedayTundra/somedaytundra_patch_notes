@@ -1,0 +1,169 @@
+/* Patch notes (PatchNotes.tsx). Import it after Tailwind and the theme:
+
+       @import "tailwindcss";
+       @import "@somedaytundra/theme/theme.css";
+       @import "@somedaytundra/patch-notes/patch-notes.css";
+
+   The colors are the theme's --st-* tokens, so the page follows Glacier Forest and Aurora. The release bodies are
+   rendered Markdown, so their elements are styled here by tag: Tailwind's preflight strips list bullets and heading
+   sizes, and there's no typography plugin. Nothing here uses Tailwind classes, so the app's Tailwind needn't scan
+   this package. Code spans use the app's --mono font when it sets one, else Tailwind's --font-mono. */
+
+.patch-notes {
+    --patch-notes-header-bg: var(--st-accent-soft);
+    --patch-notes-line: var(--st-accent-tint);
+    --patch-notes-heading-ink: var(--st-accent-soft-ink);
+
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    /* an app can set these on an ancestor to place the list in its own frame (these rules sit outside Tailwind's
+       layers, so its utility classes can't override them) */
+    max-width: var(--patch-notes-max-width, 48rem);
+    margin-inline: var(--patch-notes-margin-inline, auto);
+    padding: var(--patch-notes-padding, 1.5rem 1rem);
+    /* a page that centers its text (NHL Stats' #root) still gets left-aligned notes */
+    text-align: left;
+}
+
+/* Aurora's st-accent-soft is a translucent tint; this is the same tint (the accent at st-accent-soft's 11%) laid
+   opaquely over the solid surface, as NHL Stats' table headers use */
+[data-theme="aurora"] .patch-notes {
+    --patch-notes-header-bg: color-mix(in srgb, var(--st-accent) 11%, var(--st-surface-solid));
+}
+
+.patch-notes-release {
+    border: 1px solid var(--patch-notes-line);
+    border-radius: var(--radius-lg, 0.5rem);
+    box-shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+    overflow: hidden;
+}
+
+.patch-notes-release-header {
+    padding: 0.75rem 1.25rem;
+    background: var(--patch-notes-header-bg);
+    color: var(--patch-notes-heading-ink);
+
+    h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+}
+
+.patch-notes-tag {
+    display: inline-block;
+    margin-right: 0.35rem;
+    padding: 0.05rem 0.55rem;
+    border-radius: 999px;
+    background: #e5e7eb;
+    color: #4b5563;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.patch-notes-ticket {
+    display: inline-block;
+    padding: 0.05rem 0.55rem;
+    border-radius: 999px;
+    background: #ffedd5; /* pale orange */
+    color: #c2410c; /* dark orange */
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* set by PatchNotes.tsx on a ticket pill that another pill follows, matching .patch-notes-tag's gap */
+.patch-notes-pill-gap {
+    margin-right: 0.35rem;
+}
+
+.patch-notes-body {
+    padding: 1rem 1.25rem 1.25rem;
+    color: var(--st-ink);
+    line-height: 1.55;
+
+    h2 {
+        margin: 1.25rem 0 0.4rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--patch-notes-heading-ink);
+        border-bottom: 1px solid var(--patch-notes-line);
+        padding-bottom: 0.2rem;
+    }
+
+    h2[data-category='new'] {
+        --category-color: #15803d /* green */
+    }
+
+    h2[data-category='improved'] {
+        --category-color: #bfaf5f /* mustard */
+    }
+
+    h2[data-category='fixed'] {
+        --category-color: #cd2121 /* red */
+    }
+
+    h2[data-category='misc'] {
+        --category-color: #5b21b6 /* dark purple */
+    }
+
+    /* on Aurora the dark purple nearly vanishes; this violet (~9:1 against the page)
+       stands out nearly as well as the green "NHL Stats" label (~12:1) */
+    [data-theme="aurora"] & h2[data-category='misc'] {
+        --category-color: #BCA4FF
+    }
+
+    h2[data-category] {
+        color: var(--category-color);
+        border-bottom-color: var(--category-color);
+    }
+
+    h2[data-category] + ul li::marker { color: var(--category-color); }
+
+    h2:first-child {
+        margin-top: 0;
+    }
+
+    p {
+        margin: 0.5rem 0;
+    }
+
+    /* the row of pills a group of bullets sits under (set by PatchNotes.tsx); kept close to its own bullets and
+       further from the group above */
+    p.patch-notes-pill-row {
+        margin: 0.9rem 0 0.15rem;
+    }
+
+    h2 + p.patch-notes-pill-row {
+        margin-top: 0.5rem;
+    }
+
+    ul {
+        margin: 0;
+        list-style: disc;
+        padding-left: 1.25rem;
+    }
+
+    li {
+        margin: 0.3rem 0;
+    }
+
+    li::marker {
+        color: var(--patch-notes-heading-ink);
+    }
+
+    strong {
+        font-weight: 600;
+    }
+
+    code {
+        font-family: var(--mono, var(--font-mono)), monospace;
+        font-size: 0.9em;
+    }
+}
