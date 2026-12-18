@@ -76,6 +76,23 @@
     white-space: nowrap;
 }
 
+/* a ticket pill the app made a link (PatchNotes' ticketLink, to its Jira page): darker on hover, so it reads as one */
+a.patch-notes-ticket {
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 120ms, color 120ms;
+
+    &:hover {
+        background: #fed7aa; /* a shade deeper orange */
+        color: #9a3412;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #c2410c;
+        outline-offset: 2px;
+    }
+}
+
 /* set by PatchNotes.tsx on a ticket pill that another pill follows, matching .patch-notes-tag's gap */
 .patch-notes-pill-gap {
     margin-right: 0.35rem;

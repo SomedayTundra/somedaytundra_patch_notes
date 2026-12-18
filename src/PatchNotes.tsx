@@ -1,4 +1,4 @@
-import {useMemo} from 'react'
+import {type ComponentType, type ReactNode, useMemo} from 'react'
 import type {Element, ElementContent, Root, RootContent} from 'hast'
 import Markdown, {type Components} from 'react-markdown'
 import type {PatchNote} from './notes.ts'
@@ -6,15 +6,27 @@ import type {PatchNote} from './notes.ts'
 // Bullets are grouped under a row of pills: any ticket ids first, then inline-code labels naming the areas they
 // touch, one name per code span: one of the app's labels (`CHART`), several written side by side (`CHART` `SERVER`).
 // A code span holding exactly one label name renders as a grey pill, and one holding only a ticket id renders as a
-// ticket pill; any other inline code is left as ordinary code.
+// ticket pill; any other inline code is left as ordinary code. An app can pass a component that links ticket pills
+// (to its Jira page, say); every ticket pill, wherever it came from, then renders through it.
 const CATEGORIES = new Set(['new', 'improved', 'fixed', 'misc'])
 const NO_TICKET_PILLS = new Set(['code', 'pre', 'a'])
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const isBlank = (node: RootContent) => node.type === 'text' && node.value.trim() === ''
 
-/** Everything that depends on the app's labels and Jira projects, built once per pair. */
-function pillRules(labels: ReadonlySet<string>, ticketProjects: readonly string[]) {
+/** What PatchNotes passes the app's `ticketLink` component for each ticket pill. */
+export interface PatchNoteTicketLinkProps {
+    /** The bare ticket id, such as NHL-86 (a bracketed [NHL-86] in the note comes through without its brackets). */
+    ticket: string
+    /** The pill's classes: put them on whatever the component renders, so the link still looks like a pill. */
+    className: string
+    /** The pill's text, the bare id. */
+    children: ReactNode
+}
+
+/** Everything that depends on the app's labels, Jira projects and ticket link, built once per set. */
+function pillRules(labels: ReadonlySet<string>, ticketProjects: readonly string[],
+                   TicketLink: ComponentType<PatchNoteTicketLinkProps> | undefined) {
     const projects = ticketProjects.map(escape).join('|')
     // Jira ticket ids, bare (NHL-86) or bracketed ([NHL-86]), render as orange pills showing the bare id.
     const ticket = projects ? new RegExp(`\\[(?:${projects})-\\d+]|\\b(?:${projects})-\\d+\\b`, 'g') : null
@@ -30,7 +42,8 @@ function pillRules(labels: ReadonlySet<string>, ticketProjects: readonly string[
             out.push({
                 type: 'element',
                 tagName: 'span',
-                properties: {className: ['patch-notes-ticket']},
+                // the bare id, so the span() renderer below can hand it to the app's ticket link
+                properties: {className: ['patch-notes-ticket'], dataTicket: match[0].replace(/^\[|]$/g, '')},
                 children: [{type: 'text', value: match[0].replace(/^\[|]$/g, '')}],
             })
             last = match.index + match[0].length
@@ -89,16 +102,27 @@ function pillRules(labels: ReadonlySet<string>, ticketProjects: readonly string[
         return (tree: Root) => visit(tree)
     }
 
+    // A ticket pill: the app's link when it gave one, else a plain span. `classes` includes patch-notes-ticket.
+    const ticketPill = (ticket: string, classes: string) => TicketLink
+        ? <TicketLink ticket={ticket} className={classes}>{ticket}</TicketLink>
+        : <span className={classes}>{ticket}</span>
+
     const components: Components = {
         code({children, className}) {
             if (typeof children === 'string') {
                 if (labels.has(children)) return <span className='patch-notes-tag'>{children}</span>
                 if (isCodeTicket(children)) {
                     const classes = ['patch-notes-ticket', className].filter(Boolean).join(' ')
-                    return <span className={classes}>{children.replace(/^\[|]$/g, '')}</span>
+                    return ticketPill(children.replace(/^\[|]$/g, ''), classes)
                 }
             }
             return <code className={className}>{children}</code>
+        },
+        // the ticket pills rehypeTicketPills() split out of the text carry their id in data-ticket
+        span({node, children, ...props}) {
+            const ticket = node?.properties.dataTicket
+            if (typeof ticket === 'string') return ticketPill(ticket, props.className ?? 'patch-notes-ticket')
+            return <span {...props}>{children}</span>
         },
     }
 
@@ -135,6 +159,13 @@ export interface PatchNotesProps {
     labels: readonly string[]
     /** Jira project keys whose ticket ids render as orange pills, such as ['NHL']. Same advice as `labels`. */
     ticketProjects: readonly string[]
+    /**
+     * Renders each ticket pill, to make it a link: say, the app's router link to its Jira page with that issue open.
+     * It gets the bare id and the pill's classes, and can return a plain `<span className={className}>` for a ticket
+     * it can't link (another app's project). Leave it out and ticket pills are plain spans. Same advice as `labels`:
+     * a component defined at module level, not inside the page's render.
+     */
+    ticketLink?: ComponentType<PatchNoteTicketLinkProps>
     /** Added to the list's own `patch-notes` class. */
     className?: string
 }
@@ -143,8 +174,9 @@ export interface PatchNotesProps {
  * One card per day of published notes, newest first; the title carries the date. The notes are bundled at build
  * time, so there's nothing to fetch and nothing that can fail to load. Needs @somedaytundra/patch-notes/patch-notes.css.
  */
-export function PatchNotes({notes, labels, ticketProjects, className}: PatchNotesProps) {
-    const {rehypePlugins, components} = useMemo(() => pillRules(new Set(labels), ticketProjects), [labels, ticketProjects])
+export function PatchNotes({notes, labels, ticketProjects, ticketLink, className}: PatchNotesProps) {
+    const {rehypePlugins, components} = useMemo(
+        () => pillRules(new Set(labels), ticketProjects, ticketLink), [labels, ticketProjects, ticketLink])
     return (
         <div className={['patch-notes', className].filter(Boolean).join(' ')}>
             {notes.length === 0 && <p>No patch notes have been published yet.</p>}
