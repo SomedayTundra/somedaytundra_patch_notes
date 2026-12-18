@@ -34,7 +34,8 @@ apps with one release.
 - **Pills.** Bullets are grouped under a row of pills (ticket ids first, then labels, each alphabetically), one name per
   backticked span: `` `CHART` `SERVER` ``, never `` `CHART + SERVER` ``. `check` fails on a combined one.
 - **The page** renders a code span holding one label name as a grey pill and a ticket id (`[NHL-5]`, `DSH-12`) of the
-  app's Jira projects as an orange pill.
+  app's Jira projects as an orange pill. Given a `ticketLink` component, it renders every ticket pill through it, so
+  the app can link a pill to its Jira page with that issue open.
 
 ## Using it in an app
 
@@ -55,19 +56,28 @@ apps with one release.
 3. **The page:**
 
    ```tsx
-   import { loadPatchNotes, PatchNotes } from '@somedaytundra/patch-notes'
+   import { loadPatchNotes, PatchNotes, type PatchNoteTicketLinkProps } from '@somedaytundra/patch-notes'
+   import { Link } from '@tanstack/react-router'
    import patchNoteLabels from '@/lib/patchNoteLabels.json'
 
    const notes = loadPatchNotes(import.meta.glob<string>('/patch-notes/*.md', { query: '?raw', import: 'default', eager: true }))
    const labels = patchNoteLabels.map((label) => label.name)
    const ticketProjects = ['NHL']
 
+   // optional: each ticket pill links to the app's Jira page with that issue open
+   function TicketLink({ ticket, className, children }: PatchNoteTicketLinkProps) {
+       return <Link to="/jira" search={{ issue: ticket }} className={className}>{children}</Link>
+   }
+
    export default function PatchNotesPage() {
-       return <PatchNotes notes={notes} labels={labels} ticketProjects={ticketProjects} />
+       return <PatchNotes notes={notes} labels={labels} ticketProjects={ticketProjects} ticketLink={TicketLink} />
    }
    ```
 
-   Keep `labels` and `ticketProjects` module-level constants: the Markdown rules are rebuilt when they change.
+   Keep `labels`, `ticketProjects` and `ticketLink` module-level constants: the Markdown rules are rebuilt when they
+   change. `ticketLink` gets each pill's bare id (`NHL-5`, brackets dropped) and its classes, which it should keep so
+   the link still looks like a pill (the stylesheet darkens an `a.patch-notes-ticket` on hover). For a ticket the app
+   can't link, such as another app's project, it can return a plain `<span className={className}>{children}</span>`.
 4. **Config and labels**, at the repo root: `patch-notes.config.json` (below) and the label file it names.
 5. **Scripts and CI:** `"check:patch-note-labels": "st-patch-notes check"` in `package.json`, run in CI; and a
    `.github/workflows/patch-notes-draft.yml` that runs `npx st-patch-notes draft` (copy NHL Stats' or the dashboard's).

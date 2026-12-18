@@ -56,6 +56,52 @@ test('every list under a category heading is tagged with its category, pill rows
     ])
 })
 
+// An app's ticket link, as NHL Stats' would be: NHL tickets link to its Jira page, any other project's stay plain.
+function TicketLink({ticket, className, children}) {
+    if (!ticket.startsWith('NHL-')) return createElement('span', {className}, children)
+    return createElement('a', {href: `/jira?issue=${ticket}`, className}, children)
+}
+
+const renderLinked = body => renderToStaticMarkup(createElement(PatchNotes, {
+    notes: [{id: 'n', title: 'Note', body}],
+    labels: ['CHART', 'QUIZ', 'SERVER'],
+    ticketProjects: ['NHL', 'DSH'],
+    ticketLink: TicketLink,
+}))
+
+test('without a ticket link, ticket pills are plain spans', () => {
+    const html = render('[NHL-5] `NHL-6` NHL-7\n\n- a thing')
+    assert.doesNotMatch(html, /<a\b/)
+    assert.equal(html.match(/<span class="patch-notes-ticket[^"]*">NHL-\d+<\/span>/g).length, 3)
+})
+
+test('every kind of ticket pill renders through the app\'s ticket link, with the bare id and the pill classes', () => {
+    const html = renderLinked([
+        '[NHL-5] `NHL-6` `[NHL-7]` `CHART`', '',
+        '- fixed NHL-8, and **[NHL-9]** too', '',
+        '[DSH-3]', '',
+        '- shared with the dashboard', '',
+    ].join('\n'))
+
+    // the bracketed, code and bare forms all link, to the bare id; a pill followed by another keeps its gap class
+    assert.match(html, /<p class="patch-notes-pill-row"><a href="\/jira\?issue=NHL-5" class="patch-notes-ticket patch-notes-pill-gap">NHL-5<\/a>/)
+    assert.match(html, /<a href="\/jira\?issue=NHL-6" class="patch-notes-ticket patch-notes-pill-gap">NHL-6<\/a>/)
+    assert.match(html, /<a href="\/jira\?issue=NHL-7" class="patch-notes-ticket patch-notes-pill-gap">NHL-7<\/a>/)
+    assert.match(html, /<span class="patch-notes-tag">CHART<\/span><\/p>/)
+    assert.match(html, /fixed <a href="\/jira\?issue=NHL-8" class="patch-notes-ticket">NHL-8<\/a>, and <strong><a href="\/jira\?issue=NHL-9" class="patch-notes-ticket">NHL-9<\/a><\/strong>/)
+    // the link chose not to link another project's ticket; it's still a pill, and its row still a pill row
+    assert.match(html, /<p class="patch-notes-pill-row"><span class="patch-notes-ticket">DSH-3<\/span><\/p>/)
+    // no data-ticket attribute leaks into the page
+    assert.doesNotMatch(html, /data-ticket/)
+})
+
+test('a ticket id inside a Markdown link or a code block is left alone', () => {
+    const html = renderLinked('- see [the fix for NHL-5](https://example.com)\n\n```\nNHL-6\n```')
+    assert.match(html, /<a href="https:\/\/example.com">the fix for NHL-5<\/a>/)
+    assert.match(html, /<code>NHL-6\n<\/code>/)
+    assert.doesNotMatch(html, /patch-notes-ticket/)
+})
+
 // The other half: the CSS has to color bullets from the list's own tag, and give every category a color.
 test('the stylesheet colors bullets from the tag on the list itself', () => {
     const css = readFileSync(new URL('../css/patch-notes.css', import.meta.url), 'utf8')
