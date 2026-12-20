@@ -23,7 +23,8 @@ apps with one release.
   into New / Improved / Fixed / Misc, keeping the author's words, and opens a PR from that day's
   `patch-notes/draft-YYYY-MM-DD` branch. That PR is the draft; merging it publishes. Later pushes the same day merge new
   bullets into the open draft without touching hand edits. Before the first note exists, each repo's `start` commit in
-  the config is where drafting begins.
+  the config is where drafting begins. With `ticketProjects` set, commits ticketed only to another app's Jira space
+  aren't drafted (see **Config**).
 - **Labels** come from the files a commit touched, not from the model. In the label file, each label's `roots` are a
   page's top-level components, and every file they import (directly or not; `@/` and relative imports, `?raw` imports,
   and `./x.js` meaning `./x.ts`) earns the label; its `paths` are globs for files no page imports. A commit's labels are
@@ -97,6 +98,7 @@ apps with one release.
 | `repos` | Required. The repos whose commits the notes cover. The first is the app's own (path `.`), labeled from its files. Each has `name` (shown to the model), `idPrefix` (one capital letter: commits are `{C1}`, `{C2}`, ...), `cursor` (its frontmatter key) and optionally `start` (the commit drafting starts after, before any note exists). Every other repo also has `path` (its local checkout), `label` (what all its commits get) and optionally `pathEnv` (an env var the workflow sets to where it checked the repo out). |
 | `labels` | The label file. Default `src/lib/patchNoteLabels.json`. |
 | `ticketExample` | A ticket id for the prompt's examples, such as `NHL-55`. |
+| `ticketProjects` | The app's own Jira project keys, such as `["NHL"]`. Set, a commit whose subject starts only with other projects' tickets (`[DSH-41] ...`, shared work tracked in the other app's space) is left out of the drafts, and other projects' ticket ids are taken out of the commits that stay, so they never become pills. Commits with no ticket are kept. Unset, every commit is drafted as written. |
 | `catchAllLabel` | Default `MISC`. |
 | `themeLabel`, `themePackage` | The label a theme version change earns (default `THEME`; `null` turns it off), and the package name that marks one (default `somedaytundra_theme`). |
 | `aliases` | Import aliases to follow. Default `{"@/": "src/"}`. |

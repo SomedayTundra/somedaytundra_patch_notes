@@ -5,11 +5,11 @@ import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {test} from 'node:test'
 import {loadConfig} from '../lib/config.mjs'
-import {draft, systemPrompt} from '../lib/draft.mjs'
+import {draft, ownCommits, systemPrompt} from '../lib/draft.mjs'
 import {labelTools} from '../lib/labels.mjs'
 
 // A small app repo: two pages, an API file that imports a .ts file as './x.js', a workflow, and a config.
-function makeRepo({repos} = {}) {
+function makeRepo({repos, config} = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), 'st-patch-notes-'))
     const write = (file, text) => {
         mkdirSync(path.dirname(path.join(dir, file)), {recursive: true})
@@ -41,6 +41,7 @@ function makeRepo({repos} = {}) {
         product: 'Test App, a test',
         ticketExample: 'DSH-12',
         repos: repos ?? [{name: 'Dashboard', idPrefix: 'D', cursor: 'toSha', start: git('rev-parse', 'HEAD')}],
+        ...config,
     }))
     return {dir, git, write}
 }
@@ -135,6 +136,56 @@ test('the first draft starts from the config\'s start commit and labels bullets 
         '`MISC`', '',
         '- readme', '',
     ].join('\n'))
+})
+
+test('only commits ticketed to the app\'s own Jira projects, or to none, are covered', () => {
+    const commit = (message) => ({sha: message, text: `2026-12-20 ${message}`, files: []})
+    const texts = (commits) => commits.map(c => c.text.slice(11))
+    const commits = [
+        commit('[NHL-5] * standings fix'),
+        commit('[DSH-41] * shared package bump'),
+        commit('[no Jira] * readme'),
+        commit('plain message'),
+        commit('[NHL-6] [DSH-7] * shared and ours'),
+        commit('[DSH-8][NHL-9] * ours too'),
+        commit('[DSH-10] * mentions [NHL-11] later, still not ours'),
+        commit('[NHL-12] * like [DSH-13] did'),
+    ]
+    assert.deepEqual(texts(ownCommits(commits, ['NHL'])), [
+        '[NHL-5] * standings fix',
+        '[no Jira] * readme',
+        'plain message',
+        '[NHL-6] * shared and ours',
+        '[NHL-9] * ours too',
+        '[NHL-12] * like did',
+    ])
+    // unset keeps everything as it was
+    assert.equal(ownCommits(commits, null), commits)
+})
+
+test('a draft with ticketProjects leaves out other projects\' commits, and drafts nothing when they\'re all there is', () => {
+    const {dir, git, write} = makeRepo({config: {ticketProjects: ['DSH']}})
+    write('src/pages/Top40.tsx', 'export default 2\n')
+    git('commit', '-qam', '[NHL-3] * shared theme bump')
+    let calls = 0
+    const complete = ({input}) => {
+        calls++
+        assert.doesNotMatch(input, /NHL-3/)
+        return '## New\n\n- {D1} [DSH-4] new albums'
+    }
+    inRepo(dir, () => draft(loadConfig(), {now: new Date('2026-12-14T18:00:00Z'), complete}))
+    assert.equal(calls, 0)
+
+    write('src/pages/Top40.tsx', 'export default 3\n')
+    git('commit', '-qam', '[DSH-4] * new albums')
+    inRepo(dir, () => draft(loadConfig(), {now: new Date('2026-12-14T18:00:00Z'), complete}))
+    assert.equal(calls, 1)
+    assert.match(readFileSync(path.join(dir, 'patch-notes/2026-12-14.md'), 'utf8'), /\[DSH-4] `DB TOP 40`\n\n- new albums/)
+})
+
+test('the config refuses ticketProjects that aren\'t Jira project keys', () => {
+    const {dir} = makeRepo({config: {ticketProjects: ['nhl']}})
+    inRepo(dir, () => assert.throws(() => loadConfig(), /ticketProjects/))
 })
 
 test('the config refuses a second repo whose label isn\'t a known label', () => {

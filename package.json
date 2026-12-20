@@ -1,6 +1,6 @@
 {
   "name": "@somedaytundra/patch-notes",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "The SomedayTundra patch notes: the page that shows them, and the tools that draft them from commits and label them.",
   "private": true,
   "type": "module",
